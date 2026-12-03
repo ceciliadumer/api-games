@@ -1,0 +1,24 @@
+generator client {
+provider = "prisma-client"
+output = "../src/generated/prisma"
+moduleFormat = "cjs"
+}
+
+datasource db {
+provider = "mysql"
+}
+
+model Jogo {
+  id             Int            @id @default(autoincrement())
+  titulo         String         @db.VarChar(100)
+  plataforma     String         @db.VarChar(100)
+  preco          Decimal        @db.Decimal(10, 2)
+  dataLancamento DateTime       @map("data_lancamento")
+  estoque        Int            @default(0)
+  ativo          Boolean        @default(true)
+  criadoEm       DateTime       @default(now()) @map("criado_em")
+  atualizadoEm   DateTime       @updatedAt @map("atualizado_em")
+
+  @@unique([titulo, plataforma])
+  @@map("jogos")
+}
