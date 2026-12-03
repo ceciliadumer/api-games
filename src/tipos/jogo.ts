@@ -3,13 +3,15 @@ export interface Jogo {
     titulo: string,
     plataforma: string,
     preco: number,
-    dataLancamento?: Date,
+    dataLancamento: string, // formato AAAA-MM-DD
     estoque: number,
+    ativo: boolean,
+    descricao?: string,
 }
 
-export type JogoNovo = Omit<Jogo, "id">;
+export type JogoNovo = Omit<Jogo, "id" | "ativo"> & { ativo?: boolean };
 
-export type JogoParcial = Partial<Jogo>;
+export type JogoParcial = Partial<JogoNovo>;
 
 export type CampoOrdenacao = 'titulo' | 'preco' | 'estoque';
 
@@ -17,6 +19,7 @@ export type Direcao = 'asc' | 'desc';
 
 export interface FiltrosJogo {
     busca?: string;
+    plataforma?: string;
     precoMin?: number;
     precoMax?: number;
     ordem?: CampoOrdenacao;

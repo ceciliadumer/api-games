@@ -10,7 +10,7 @@ import {
   lerInteiro,
   lerNumero,
   lerTexto,
-  ehBoolean,
+  lerBooleano,
 } from "../validacao/jogo.validacao";
 import { ErroHttp } from "../erros/erro-http";
 
@@ -32,7 +32,7 @@ export function obterFiltros(query: Request["query"]): FiltrosJogo {
   const precoMax = lerNumero(query.precoMax);
   const ordem = lerTexto(query.ordem);
   const direcao = lerTexto(query.direcao) ?? "asc";
-  const emEstoque = ehBoolean(query.emEstoque);
+  const emEstoque = lerBooleano(query.emEstoque);
 
   if (pagina === undefined || limite === undefined || limite > 100) {
     throw new ErroHttp(
@@ -44,17 +44,18 @@ export function obterFiltros(query: Request["query"]): FiltrosJogo {
     throw new ErroHttp(HttpStatus.badRequest, "precoMin e precoMax devem ser números");
   }
   if (ordem !== undefined && !ehCampoOrdenacao(ordem)) {
-    throw new ErroHttp(HttpStatus.badRequest, "ordem deve ser nome, preco ou estoque");
+    throw new ErroHttp(HttpStatus.badRequest, "ordem deve ser titulo, preco ou estoque");
   }
   if (direcao !== "asc" && direcao !== "desc") {
     throw new ErroHttp(HttpStatus.badRequest, "direcao deve ser asc ou desc");
   }
-  if (emEstoque !== undefined && typeof emEstoque !== "boolean") {
-    throw new ErroHttp(HttpStatus.badRequest, "emEstoque deve ser boolean");
+  if (emEstoque === null) {
+    throw new ErroHttp(HttpStatus.badRequest, "emEstoque deve ser true ou false");
   }
 
   return {
     busca: lerTexto(query.busca),
+    plataforma: lerTexto(query.plataforma),
     precoMin,
     precoMax,
     ordem,
@@ -79,7 +80,7 @@ export async function criar(req: Request, res: Response): Promise<void> {
   const corpo: unknown = req.body;
 
   if (!ehJogoNovo(corpo)) {
-    throw new ErroHttp(HttpStatus.invalidEntity, "Campos obrigatórios: titulo e preco");
+    throw new ErroHttp(HttpStatus.invalidEntity, "Campos obrigatórios: titulo, plataforma, preco, dataLancamento (AAAA-MM-DD) e estoque");
   }
 
   const novo = await service.criar(corpo);
@@ -91,7 +92,7 @@ export async function substituir(req: RequisicaoComId, res: Response): Promise<v
   const corpo: unknown = req.body;
 
   if (!ehJogoNovo(corpo)) {
-    throw new ErroHttp(HttpStatus.invalidEntity, "Campos obrigatórios: titulo e preco");
+    throw new ErroHttp(HttpStatus.invalidEntity, "Campos obrigatórios: titulo, plataforma, preco, dataLancamento (AAAA-MM-DD) e estoque");
   }
 
   res.status(HttpStatus.ok).json(await service.substituir(id, corpo));
@@ -102,7 +103,7 @@ export async function atualizar(req: RequisicaoComId, res: Response): Promise<vo
   const corpo: unknown = req.body;
 
   if (!ehJogoParcial(corpo)) {
-    throw new ErroHttp(HttpStatus.invalidEntity, "Campos com tipo inválido");
+    throw new ErroHttp(HttpStatus.invalidEntity, "Campos com tipo ou formato inválido");
   }
 
   res.status(HttpStatus.ok).json(await service.atualizar(id, corpo));

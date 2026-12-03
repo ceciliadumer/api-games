@@ -9,8 +9,8 @@ import { ErroNegocio, TipoErroNegocio } from '../erros/erro-negocio';
 // Tradução dos erros de negócio para HTTP
 const STATUS_POR_TIPO: Record<TipoErroNegocio, HttpStatus> = {
     'nao-encontrado': HttpStatus.notFound,
-    'conflito': HttpStatus.internalError,
-    'regra-violada': HttpStatus.badRequest,
+    'conflito': HttpStatus.conflict,
+    'regra-violada': HttpStatus.invalidEntity,
 };
 
 

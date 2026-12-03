@@ -1,5 +1,5 @@
 import { ErroNegocio } from '../erros/erro-negocio';
-import * as repositorio from '../repositorios/produtos.repositorio';
+import * as repositorio from '../repositorios/jogos.repositorio';
 import {
     Estatisticas, FiltrosJogo, Pagina, Jogo, JogoNovo, JogoParcial,
 } from '../tipos/jogo';
@@ -13,17 +13,19 @@ function garantirEncontrado(jogo: Jogo | undefined): Jogo {
     return jogo;
 }
 function validarPreco(preco: number | undefined): void {
-    if (preco === undefined || preco <= 0) {
+    if (preco !== undefined && preco <= 0) {
         throw new ErroNegocio('regra-violada', 'O preço deve ser maior que zero');
     }
 }
-async function garantirNomeDisponivel(titulo: string | undefined, idAtual?: number): Promise<void> {
-    if (titulo === undefined) {
-        return;
+function validarEstoque(estoque: number | undefined): void {
+    if (estoque !== undefined && (!Number.isInteger(estoque) || estoque < 0)) {
+        throw new ErroNegocio('regra-violada', 'O estoque deve ser um inteiro maior ou igual a zero');
     }
-    const existente = await repositorio.buscarPorNome(titulo);
+}
+async function garantirTituloDisponivel(titulo: string, plataforma: string, idAtual?: number): Promise<void> {
+    const existente = await repositorio.buscarPorTituloEPlataforma(titulo, plataforma);
     if (existente && existente.id !== idAtual) {
-        throw new ErroNegocio('conflito', `Já existe um jogo com o título "${titulo}"`);
+        throw new ErroNegocio('conflito', `Já existe o jogo "${titulo}" para a plataforma "${plataforma}"`);
     }
 }
 
@@ -36,21 +38,23 @@ export async function buscar(id: number): Promise<Jogo> {
 }
 export async function criar(dados: JogoNovo): Promise<Jogo> {
     validarPreco(dados.preco);
-    await garantirNomeDisponivel(dados.titulo);
-    return repositorio.criar({ ...dados, estoque: dados.estoque ?? 0 });
+    validarEstoque(dados.estoque);
+    await garantirTituloDisponivel(dados.titulo, dados.plataforma);
+    return repositorio.criar(dados);
 }
 export async function substituir(id: number, dados: JogoNovo): Promise<Jogo> {
     await buscar(id);
     validarPreco(dados.preco);
-    await garantirNomeDisponivel(dados.titulo, id);
-    return garantirEncontrado(
-        await repositorio.substituir(id, { ...dados, estoque: dados.estoque ?? 0 })
-    );
+    validarEstoque(dados.estoque);
+    await garantirTituloDisponivel(dados.titulo, dados.plataforma, id);
+    return garantirEncontrado(await repositorio.substituir(id, dados));
 }
 export async function atualizar(id: number, dados: JogoParcial): Promise<Jogo> {
-    await buscar(id);
+    const atual = await buscar(id);
     validarPreco(dados.preco);
-    await garantirNomeDisponivel(dados.titulo, id);
+    validarEstoque(dados.estoque);
+    // no PATCH, o campo que não veio continua com o valor atual
+    await garantirTituloDisponivel(dados.titulo ?? atual.titulo, dados.plataforma ?? atual.plataforma, id);
     return garantirEncontrado(await repositorio.atualizar(id, dados));
 }
 

@@ -16,6 +16,7 @@ model Jogo {
   dataLancamento DateTime       @map("data_lancamento")
   estoque        Int            @default(0)
   ativo          Boolean        @default(true)
+  descricao      String?        @db.VarChar(500)
   criadoEm       DateTime       @default(now()) @map("criado_em")
   atualizadoEm   DateTime       @updatedAt @map("atualizado_em")
 

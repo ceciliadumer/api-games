@@ -10,7 +10,6 @@ dotenv.config({quiet:true});
 function obrigatoria(nome:string):string{
     const valor = process.env[nome];
 
-    console.log(`Variável de ambiente ${nome}: ${valor}`);
     if (valor === undefined || valor.trim() === '') {
         throw new Error(` Variável de ambiente obrigatória ausente: ${nome}`);
     }
